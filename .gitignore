@@ -1,0 +1,6 @@
+*
+!.gitignore
+!Makefile
+!main.c
+!secure_sketch.py
+!/bch_codec
