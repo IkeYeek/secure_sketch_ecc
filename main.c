@@ -1,4 +1,3 @@
-
 #include "bch_codec/bch_codec.h"
 
 #include <stdint.h>
@@ -47,7 +46,7 @@ int main(void) {
   // and now we copy it into w_p
   memcpy(w_p, w, sizeof(w_p));
 
-  for (ssize_t idx = 0; idx < 10; idx++) {
+  for (ssize_t idx = 0; idx < 30; idx++) {
     uint32_t curr;
     getrandom(&curr, sizeof(curr), 0);
     curr %= 255;
@@ -80,10 +79,6 @@ int main(void) {
   for (size_t i = 0; i < CODEWORD_LEN_BYTES; ++i)
     helper[i] = cw[i] ^ w[i];
 
-  /* === recovery process ===
-   * use w_p to xor back helper and attempt to decode
-   * recv = helper XOR w_p  -> should equal cw XOR (w XOR w_p)
-   */
   uint8_t recv[CODEWORD_LEN_BYTES];
   for (size_t i = 0; i < CODEWORD_LEN_BYTES; ++i)
     recv[i] = helper[i] ^ w_p[i];
@@ -99,10 +94,6 @@ int main(void) {
   memset(calc_ecc, 0, bch_dec->ecc_bytes);
   encode_bch(bch_dec, recv_data, WORD_LEN_BYTES, calc_ecc);
 
-  /*
-   * decode: compare recv_ecc vs calc_ecc. decode_bch() returns error
-   * positions (errlocs[]) as bit offsets in the full codeword (0..254).
-   */
   unsigned int errlocs[bch_dec->t + 1];
   int errlocs_nb = decode_bch(bch_dec, NULL, WORD_LEN_BYTES, recv_ecc, calc_ecc,
                               NULL, errlocs);
@@ -123,6 +114,12 @@ int main(void) {
     printf("no error\n");
   } else {
     printf("unrecoverable error\n");
+  }
+
+  // NOTE: DISGUSTING HOTFIX
+  if ((w_p[CODEWORD_LEN_BYTES - 1]) & 1) {
+    w_p[CODEWORD_LEN_BYTES - 1] ^= 1;
+    w_p[0] ^= 1 << 7;
   }
 
   putchar('\n');
